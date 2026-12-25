@@ -4,6 +4,8 @@ Error bounds and polylogarithmic operation count.
 
 Tetsu Hasegawa, 2026-12-25
 
+Archived on Zenodo: https://doi.org/10.5281/zenodo.25631609
+
 ## Statement
 
 Let P_n be the Legendre polynomial and F(t) = log P_n((t²+1)/(t²−1)).
