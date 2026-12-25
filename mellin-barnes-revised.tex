@@ -3,301 +3,282 @@
 \usepackage{lmodern}
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
 \newtheorem{theorem}{Theorem}
 \newtheorem{lemma}{Lemma}
 \theoremstyle{remark}
 \newtheorem*{remark}{Remark}
 \usepackage{fancyhdr}
 \pagestyle{fancy}\fancyhf{}\renewcommand{\headrulewidth}{0pt}
-\fancyfoot[C]{\thepage}\fancyfoot[R]{\textit{Tetsu Hasegawa, 2026-12-25}}
+\fancyfoot[C]{\thepage}\fancyfoot[R]{\textit{Tetsu Hasegawa, 2026-12-26 (version 2)}}
 \begin{document}
 
-\section*{Error bounds and operation count for the Mellin--Barnes method (revised)}
+\section*{A Mellin--Barnes formula for the prime sum of $\log P_n\big((q^2+1)/(q^2-1)\big)$:\\
+error bounds and operation count (version 2)}
 
-\noindent\textbf{Status of this revision.}
-All four lemmas are proved here, and Theorem~\ref{thm:mb} carries no unproved hypothesis
-(the former Hypothesis~A is replaced by Lemma~\ref{lem:trap}); the Riemann hypothesis is not used.
-The proofs cite the following classical results without proof: Laplace's integral for $P_n$,
-Bruns' inequality for the zeros of $P_n$, Poisson summation, the error bound of the trapezoidal rule
-for functions holomorphic in a strip, and the cost of Euler--Maclaurin evaluation of $\zeta$.
-The elementary identities and inequalities marked [Lean] are formalised in
-\texttt{HaseTransfer/MellinBarnesElem.lean}; the lemmas and the theorem themselves are not formalised.
+\noindent\textbf{Status.}
+Version 2 replaces the smooth cutoff of version 1 by a closed form of the Mellin transform.
+All lemmas are proved here; the Riemann hypothesis is not used.
+The proofs cite the following classical results without proof: the formula
+$P_n(x) = \sum_k \binom nk^2 \big(\tfrac{x-1}2\big)^{n-k}\big(\tfrac{x+1}2\big)^{k}$ and the fact that the zeros of $P_n$
+are real and lie in $(-1,1)$; the integral $\int_0^\infty v^{-z}(1+v)^{-1}dv = \pi/\sin(\pi z)$; Mellin inversion;
+Poisson summation; the error bound of the trapezoidal rule for functions holomorphic in a strip; and the
+cost of Euler--Maclaurin evaluation of $\zeta$.
+Laplace's integral and Bruns' inequality, cited in version 1, are no longer used.
+The proofs were written with AI assistance and have not been checked by an independent reader.
+The inequalities marked [Lean] are formalised in \texttt{MellinBarnesElem.lean} (the file of version 1,
+unchanged); the lemmas and the theorem themselves are not formalised.
 
-\subsection*{Setting}
+\subsection*{Setting and main formula}
 
-Let $n \ge 1$ be an integer, $\nu := n + \tfrac12$, and for $t > 1$ put
+Let $n \ge 1$ be an integer and
 \[
-F(t) := \log P_n\!\left(\frac{t^2 + 1}{t^2 - 1}\right) = \log P_n(\cosh \eta(t)), \qquad
-\eta(t) := \log\frac{t+1}{t-1},
+Q_n(w) := \sum_{j=0}^{n}\binom nj^{2} w^{j}, \qquad g(t) := \log Q_n(t^{-2}) \quad (t > 0).
 \]
-using $\cosh\eta(t) = (t^2+1)/(t^2-1)$ [Lean: \texttt{cosh\_eta}].
-Let $\psi \in C^\infty(\mathbb{R})$ with $\psi(u) = 0$ for $u \le \log 1.2$, $\psi(u) = 1$ for
-$u \ge \log 1.9$, $0 \le \psi \le 1$, and of Gevrey class $G^2$:
-\begin{equation}\label{eq:gevrey}
-|\psi^{(j)}(u)| \le A\,(Bj)^{2j} \qquad (j \ge 1,\ u \in \mathbb{R}),
+Putting $x = (1+w)/(1-w)$ in the classical formula gives $P_n\big(\tfrac{1+w}{1-w}\big) = (1-w)^{-n}Q_n(w)$
+for $w \ne 1$. With $w = q^{-2}$ and $\sum_q -\log(1-q^{-2}) = \log\zeta(2)$,
+\begin{equation}\label{eq:split}
+\sum_{q\ \mathrm{prime}} \log P_n\!\Big(\frac{q^2+1}{q^2-1}\Big) = n\log\zeta(2) + S_n, \qquad
+S_n := \sum_{q\ \mathrm{prime}} g(q).
 \end{equation}
-with constants $A \ge 1$, $B > 0$. Put $\chi(t) := \psi(\log t)$ and $F_\chi := \chi F$.
-Put
-\[
-\widetilde F_\chi(s) := \int_{1.2}^\infty F_\chi(t)\,t^{s-1}\,dt \quad (\operatorname{Re}s < 2), \qquad
-P(s) := \sum_{q\ \mathrm{prime}} q^{-s} = \sum_{m \ge 1} \frac{\mu(m)}{m}\log\zeta(ms) \quad (\operatorname{Re}s > 1),
-\]
-where $\log\zeta(ms) := \sum_{q}\sum_{k \ge 1} q^{-kms}/k$. Then, for $1 < c < 2$,
-\begin{equation}\label{eq:mb}
-\sum_{q\ \mathrm{prime}} F(q) = \sum_{q\ \mathrm{prime}} F_\chi(q)
- = \frac{1}{2\pi}\int_{-\infty}^{\infty} \widetilde F_\chi(c+i\tau)\,P(c+i\tau)\,d\tau .
-\end{equation}
-The first equality holds because every prime is $\ge 2 > 1.9$; the second is Mellin inversion, the
-interchange being justified by Lemma~\ref{lem:mellin-decay} and $|P(c+i\tau)| \le P(c)$.
+Let $P(s) := \sum_{q} q^{-s} = \sum_{m \ge 1}\frac{\mu(m)}{m}\log\zeta(ms)$ for $\operatorname{Re}s > 1$,
+where $\log\zeta(ms) := \sum_q\sum_{k\ge1}q^{-kms}/k$.
 
-\begin{lemma}[Product representation]\label{lem:product}
-Let $x_1,\dots,x_n \in (-1,1)$ be the zeros of $P_n$ and $a_j := (1+x_j)/(1-x_j) > 0$. Then for $t > 1$
-\begin{equation}\label{eq:product}
-F(t) = \sum_{j=1}^{n} \log\!\Big(1 + \frac{a_j}{t^2}\Big) - n\log\!\Big(1 - \frac{1}{t^2}\Big),
+\begin{lemma}[Zeros of $Q_n$]\label{lem:zeros}
+There are $a_1,\dots,a_n > 0$ with $Q_n(w) = \prod_{j=1}^n (1 + a_jw)$ and $\sum_j a_j = n^2$.
+Consequently $\sum_j a_j^{\sigma} \le n^{1+\sigma}$ for $0 < \sigma \le 1$, and
+$g(t) \le n^2/t^2$ and $g(t) \le n\log(1 + n/t^2)$ for $t > 0$.
+\end{lemma}
+
+\begin{proof}
+$(1-w)^nP_n\big(\tfrac{1+w}{1-w}\big) = Q_n(w)$ is a polynomial identity. If $x_j \in (-1,1)$ is a zero of $P_n$ then
+$w_j := (x_j-1)/(x_j+1) < 0$ is a zero of $Q_n$; these are $n$ distinct zeros of a polynomial of degree $n$ with
+$Q_n(0) = 1$, so $Q_n(w) = \prod_j(1 + a_jw)$ with $a_j := -1/w_j = (1+x_j)/(1-x_j) > 0$.
+Comparing the coefficients of $w$ gives $\sum_j a_j = \binom n1^2 = n^2$.
+Since $x \mapsto x^\sigma$ is concave, $\sum_j a_j^\sigma \le n\,(n^2/n)^{\sigma} = n^{1+\sigma}$.
+Finally $g(t) = \sum_j\log(1 + a_j/t^2) \le \sum_j a_j/t^2$, and by concavity of the logarithm
+$g(t) \le n\log(1 + n/t^2)$.
+\end{proof}
+
+\begin{lemma}[Closed form of the Mellin transform]\label{lem:mellin}
+For $0 < \operatorname{Re}s < 2$,
+\begin{equation}\label{eq:mellin}
+\widetilde g(s) := \int_0^\infty g(t)\,t^{s-1}\,dt = \frac{\pi}{s\,\sin(\pi s/2)}\sum_{j=1}^{n} a_j^{s/2}.
 \end{equation}
-and
-\begin{equation}\label{eq:a-sums}
-\sum_{j=1}^n a_j = n^2, \qquad \max_j a_j < \frac{16\,\nu^2}{\pi^2}, \qquad
-\sum_{j=1}^n a_j^{k} \le \Big(\max_j a_j\Big)^{k-1} n^2 \quad (k \ge 1).
+For $1 < c < 2$ and real $\tau$, with $K_c := \pi e/\big(c\,\sin(\pi c/2)\big)$,
+\begin{equation}\label{eq:decay}
+\big|\widetilde g(c+i\tau)\big| \le K_c\,n^{1+c/2}\,e^{-\pi|\tau|/2} \le K_c\,n^{2}\,e^{-\pi|\tau|/2}.
 \end{equation}
 \end{lemma}
 
 \begin{proof}
-Write $P_n(x) = \kappa\prod_j (x - x_j)$. For $x = (t^2+1)/(t^2-1)$,
-$x - x_j = (1-x_j)\,(1 + a_j/t^2)/(1 - 1/t^2)$ [Lean: \texttt{factor\_identity}], so
-$P_n(x) = \kappa\prod_j(1-x_j)\cdot\prod_j(1+a_j/t^2)\,(1-1/t^2)^{-n}$, and
-$\kappa\prod_j(1-x_j) = P_n(1) = 1$. This gives \eqref{eq:product}.
-Next, $\sum_j a_j = -n + 2\sum_j (1-x_j)^{-1} = -n + 2P_n'(1)/P_n(1) = -n + n(n+1) = n^2$.
-Writing $x_j = \cos\theta_j$ we have $a_j = \cot^2(\theta_j/2) \le 4/\theta_j^2$, and Bruns' inequality
-$\theta_j > (j-\tfrac12)\pi/\nu$ gives $a_j < 16\nu^2/\pi^2$. The last bound in \eqref{eq:a-sums}
-follows from $a_j^k \le (\max a)^{k-1}a_j$ [Lean: \texttt{far\_coeff\_bound}].
+The integral converges absolutely by the two bounds of Lemma~\ref{lem:zeros}. For $a > 0$ substitute $v = a/t^2$:
+\[
+\int_0^\infty \log\!\Big(1 + \frac{a}{t^2}\Big)t^{s-1}dt = \frac{a^{s/2}}2\int_0^\infty\log(1+v)\,v^{-s/2-1}dv .
+\]
+For $z = s/2$, $0 < \operatorname{Re}z < 1$, integration by parts gives
+$\int_0^\infty\log(1+v)v^{-z-1}dv = \frac1z\int_0^\infty\frac{v^{-z}}{1+v}dv = \frac{\pi}{z\sin(\pi z)}$.
+Summing over $j$ gives \eqref{eq:mellin}.
+For $s = c+i\tau$ we have $|a_j^{s/2}| = a_j^{c/2}$, $|s| \ge c$ and
+$|\sin(\pi s/2)|^2 = \sin^2(\pi c/2) + \sinh^2(\pi\tau/2)$. Put $y := \pi|\tau|/2$.
+If $y \ge 1$ then $\sinh y \ge \tfrac12(1 - e^{-2})e^{y} \ge e^{y}/e$; if $y < 1$ then
+$\sin(\pi c/2) \ge \sin(\pi c/2)\,e^{y}/e$. Hence $|\sin(\pi s/2)| \ge \sin(\pi c/2)\,e^{y-1}$, and
+Lemma~\ref{lem:zeros} with $\sigma = c/2$ gives \eqref{eq:decay}.
 \end{proof}
 
-\begin{remark}
-Numerically $\max_j a_j/(2\nu)^2$ increases with $n$ to $0.1729\ldots$ (it is $0.1679$ for $n=5$,
-$0.1715$ for $n=10$); the constant $0.17$ of the earlier version is therefore slightly too small.
-Only a bound $<1$ is needed below, and \eqref{eq:a-sums} gives $4/\pi^2 < 0.41$.
-\end{remark}
+By \eqref{eq:decay} the function $\tau \mapsto \widetilde g(c+i\tau)$ is integrable, so Mellin inversion gives
+$g(q) = \frac1{2\pi}\int_{\mathbb R}\widetilde g(c+i\tau)\,q^{-c-i\tau}d\tau$. Summing over the primes
+(absolutely convergent, since $\sum_q q^{-c} < \infty$) gives, for $1 < c < 2$,
+\begin{equation}\label{eq:mb}
+\boxed{\;
+S_n = \frac{1}{2\pi}\int_{-\infty}^{\infty}
+\frac{\pi}{s\,\sin(\pi s/2)}\Big(\sum_{j=1}^{n}a_j^{s/2}\Big)P(s)\,d\tau, \qquad s = c+i\tau .\;}
+\end{equation}
+No cutoff function is involved, and the integrand decays like $e^{-\pi|\tau|/2}$.
 
-\begin{lemma}[Truncated periodic trapezoidal rule for Laplace's integral]\label{lem:trap}
-Let $n \ge 1$, $\eta > 0$, $\kappa := \tfrac12(1 - e^{-2\eta}) \in (0,\tfrac12)$, $A := n\kappa$ and
-$f(\varphi) := \big(1 - 2\kappa\sin^2(\varphi/2)\big)^{n}$.
+\begin{lemma}[A circle average for $Q_n$, all $t > 0$]\label{lem:circle}
+For $t > 0$ put $\kappa := 2t/(t+1)^2 \in (0,\tfrac12]$ and
+$f(\varphi) := \big(1 - 2\kappa\sin^2(\varphi/2)\big)^n$. Then
+\begin{equation}\label{eq:circle}
+Q_n(t^{-2}) = \Big(1 + \frac1t\Big)^{2n} Q, \qquad Q := \frac{1}{2\pi}\int_{-\pi}^{\pi} f(\varphi)\,d\varphi,
+\qquad\text{so}\qquad g(t) = 2n\log\!\Big(1+\frac1t\Big) + \log Q .
+\end{equation}
+Moreover, with $A := n\kappa$:
 \begin{enumerate}
-\item[(i)] $P_n(\cosh\eta) = e^{n\eta}\,Q$ with $Q := \frac1{2\pi}\int_{-\pi}^{\pi} f(\varphi)\,d\varphi$. Moreover
-$f(\varphi) = \sum_{|m|\le n} p_m e^{im\varphi}$ with $p_m \ge 0$, $\sum_m p_m = 1$, $p_0 = Q$, and
-$\sum_m p_m e^{\lambda m} = (1 - \kappa + \kappa\cosh\lambda)^n$ for real $\lambda$.
+\item[(i)] $f(\varphi) = \sum_{|m|\le n}p_me^{im\varphi}$ with $p_m \ge 0$, $\sum_mp_m = 1$, $p_0 = Q$, and
+$\sum_mp_me^{\lambda m} = (1-\kappa+\kappa\cosh\lambda)^n$ for real $\lambda$.
 \item[(ii)] $Q \ge \min\!\big(\tfrac12,\ 1/(2\pi\sqrt A)\big) \ge 1/(5\sqrt n)$.
-\item[(iii)] Let $L \ge 1$, $N := \lceil\sqrt{2.2\,AL}\,\rceil + \lceil 2L\rceil$, $\varphi_j := 2\pi j/N$,
-$\varphi_{\max} := \pi\sqrt{L/(2A)}$, and
+\item[(iii)] Let $L \ge 1$, $N := \lceil\sqrt{2.2AL}\,\rceil + \lceil 2L\rceil$, $\varphi_k := 2\pi k/N$,
+$\varphi_{\max} := \pi\sqrt{L/(2A)}$ and
 \[
-Q_N := \frac1N\sum_{\substack{-N/2 < j \le N/2\\ |\varphi_j| \le \varphi_{\max}}} f(\varphi_j).
+Q_N := \frac1N\sum_{\substack{-N/2 < k \le N/2\\ |\varphi_k|\le\varphi_{\max}}} f(\varphi_k).
 \]
-Then $|Q_N - Q| \le 3e^{-L}$. Since $f$ is even, $Q_N$ needs at most
-$J \le 1 + \min\!\big(\tfrac N2,\ \tfrac N2\sqrt{L/(2A)}\big)$ values of $f$; if $A \ge \tfrac38$ then $J = O(L^{3/2})$.
+Then $|Q_N - Q| \le 3e^{-L}$, and $Q_N$ needs at most $1 + \min\!\big(\tfrac N2, \tfrac N2\sqrt{L/(2A)}\big)$ values of $f$;
+if $A \ge \tfrac38$ this is $O(L^{3/2})$.
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
-(i) Laplace's integral is $P_n(\cosh\eta) = \frac1\pi\int_0^\pi(\cosh\eta + \sinh\eta\cos\varphi)^n d\varphi$, and
-$\cosh\eta + \sinh\eta\cos\varphi = e^{\eta}(1 - \kappa + \kappa\cos\varphi) = e^\eta(1 - 2\kappa\sin^2(\varphi/2))$
-[Lean: \texttt{laplace\_factor}]. Expanding
-$\big(1-\kappa + \tfrac\kappa2e^{i\varphi} + \tfrac\kappa2e^{-i\varphi}\big)^n$ gives the Fourier coefficients
-$p_m \ge 0$ (the distribution of a sum of $n$ independent steps $-1,0,1$ with probabilities
-$\tfrac\kappa2, 1-\kappa, \tfrac\kappa2$); the remaining statements follow by putting $\varphi = 0$ and $\varphi = -i\lambda$.
+$|t + e^{i\varphi}|^2 = t^2 + 1 + 2t\cos\varphi = (t+1)^2 - 4t\sin^2(\varphi/2) = (t+1)^2\big(1 - 2\kappa\sin^2(\varphi/2)\big)$.
+By Parseval's identity applied to $(t+e^{i\varphi})^n = \sum_j\binom njt^{n-j}e^{ij\varphi}$,
+\[
+\frac1{2\pi}\int_{-\pi}^{\pi}|t+e^{i\varphi}|^{2n}d\varphi = \sum_{j=0}^n\binom nj^2t^{2(n-j)} = t^{2n}Q_n(t^{-2}),
+\]
+which is \eqref{eq:circle}. Note $\kappa \le \tfrac12$ because $(t+1)^2 \ge 4t$, so $0 \le 1 - 2\kappa\sin^2(\varphi/2) \le 1$.
 
-(ii) Let $\varphi_0 := \min(\pi, 1/\sqrt A)$. For $|\varphi| \le \varphi_0$ we have
+(i) Expand $\big(1-\kappa+\tfrac\kappa2e^{i\varphi}+\tfrac\kappa2e^{-i\varphi}\big)^n$: $p_m$ is the distribution of a
+sum of $n$ independent steps $-1,0,1$ with probabilities $\tfrac\kappa2, 1-\kappa, \tfrac\kappa2$; put $\varphi = 0$ and
+$\varphi = -i\lambda$.
+
+(ii) Let $\varphi_0 := \min(\pi, 1/\sqrt A)$. For $|\varphi|\le\varphi_0$,
 $2\kappa\sin^2(\varphi/2) \le \kappa\varphi^2/2 \le 1/(2n)$, hence $f(\varphi) \ge \tfrac12$
-[Lean: \texttt{bernoulli\_half}], and $Q \ge \frac1{2\pi}\cdot2\varphi_0\cdot\tfrac12 = \varphi_0/(2\pi)$.
-Finally $A \le n/2$.
+[Lean: \texttt{bernoulli\_half}], and $Q \ge \varphi_0/(2\pi)$. Finally $A \le n/2$.
 
-(iii) \emph{Aliasing.} Since $\frac1N\sum_{j \bmod N}e^{im\varphi_j}$ is $1$ if $N \mid m$ and $0$ otherwise,
-$\frac1N\sum_{j \bmod N}f(\varphi_j) - Q = \sum_{k \ne 0}p_{kN} \le \sum_{|m| \ge N}p_m$. For $\lambda > 0$, by (i),
-\[
-\sum_{m \ge N}p_m \le e^{-\lambda N}(1-\kappa+\kappa\cosh\lambda)^n \le \exp\!\big(A(\cosh\lambda - 1) - \lambda N\big)
-\]
+(iii) \emph{Aliasing.} $\frac1N\sum_{k \bmod N}f(\varphi_k) - Q = \sum_{k\ne0}p_{kN} \le \sum_{|m|\ge N}p_m$. For $\lambda > 0$, by (i),
+$\sum_{m\ge N}p_m \le e^{-\lambda N}(1-\kappa+\kappa\cosh\lambda)^n \le \exp\big(A(\cosh\lambda-1)-\lambda N\big)$
 [Lean: \texttt{mgf\_bound}], and $\cosh\lambda - 1 \le 0.55\lambda^2$ for $0 < \lambda \le 1$.
-If $N \le 1.1A$, take $\lambda = N/(1.1A)$: the exponent is $-N^2/(2.2A) \le -L$
-[Lean: \texttt{chernoff\_exponent}]. If $N > 1.1A$, take $\lambda = 1$: the exponent is at most
-$0.55A - N < -N/2 \le -L$. By symmetry the aliasing error is $\le 2e^{-L}$.
-
-\emph{Truncation.} For $\varphi_{\max} < |\varphi| \le \pi$ we have $\sin(|\varphi|/2) \ge |\varphi|/\pi$, so
-[Lean: \texttt{peak\_bound}]
-\[
-f(\varphi) \le \exp\!\big(-2A\sin^2(\varphi/2)\big) \le \exp\!\big(-2A\varphi^2/\pi^2\big) < e^{-L}.
-\]
-At most $N$ terms of weight $1/N$ are dropped, costing $\le e^{-L}$.
-
-\emph{Count.} By evenness only $j \ge 0$ is needed, and $\varphi_j \le \varphi_{\max}$ means
-$j \le \tfrac N2\sqrt{L/(2A)}$. If $A \ge \tfrac38$ this is at most
-$\tfrac12(\sqrt{2.2AL} + 2L + 2)\sqrt{L/(2A)} \le 0.53L + (L+1)\sqrt{4L/3}$.
+If $N \le 1.1A$ take $\lambda = N/(1.1A)$: the exponent is $-N^2/(2.2A) \le -L$ [Lean: \texttt{chernoff\_exponent}].
+If $N > 1.1A$ take $\lambda = 1$: the exponent is at most $0.55A - N < -N/2 \le -L$.
+By symmetry the aliasing error is $\le 2e^{-L}$.
+\emph{Truncation.} For $\varphi_{\max} < |\varphi| \le \pi$, $\sin(|\varphi|/2) \ge |\varphi|/\pi$, so
+$f(\varphi) \le \exp(-2A\sin^2(\varphi/2)) \le \exp(-2A\varphi^2/\pi^2) < e^{-L}$ [Lean: \texttt{peak\_bound}];
+at most $N$ terms of weight $1/N$ are dropped.
+\emph{Count.} By evenness only $k \ge 0$ is needed, and $\varphi_k \le \varphi_{\max}$ means $k \le \tfrac N2\sqrt{L/(2A)}$;
+if $A \ge \tfrac38$ this is at most $0.53L + (L+1)\sqrt{4L/3}$.
 \end{proof}
 
-\begin{remark}
-Each value $f(\varphi_j)$ costs one sine and $O(\log n)$ multiplications (repeated squaring).
-Numerically, with target $10^{-10}$ the rule used $J \le 47$ values for all tested
-$n \le 3\cdot10^6$ and $t \in [1.2, 2\nu]$, and agreed with the three-term recurrence
-(run in 30-digit arithmetic where $x-1$ is tiny) to the accuracy of the reference.
-\end{remark}
-
-\begin{lemma}[Piecewise evaluation of $F_\chi$]\label{lem:piecewise}
-For every $n \ge 1$, $\varepsilon \in (0,\tfrac12)$ and $t \ge 1.2$, a number $\widehat F_\chi(t)$ with
-\[
-\big|F_\chi(t) - \widehat F_\chi(t)\big| \le \varepsilon\,\min\!\Big(1, \frac{n^2}{t^2}\Big)
-\]
-can be computed in $O(\operatorname{polylog}(n/\varepsilon))$ operations (arithmetic operations and
-evaluations of $\exp$, $\log$, $\sin$, $\psi$).
+\begin{lemma}[Evaluation of $g$]\label{lem:eval}
+For every $n \ge 1$, $\varepsilon \in (0,\tfrac12)$ and $t > 0$, a number $\widehat g(t)$ with
+$|g(t) - \widehat g(t)| \le \varepsilon\min(1, n^2/t^2)$ can be computed in $O(\operatorname{polylog}(n/\varepsilon))$
+operations (arithmetic operations and evaluations of $\exp$, $\log$, $\sin$); more precisely in
+$O(L_1^{3/2}\log n)$ operations with $L_1 := \log(120\sqrt n/\varepsilon)$.
 \end{lemma}
 
 \begin{proof}
-Since $0 \le \chi \le 1$, it suffices to approximate $F$.
+\emph{(1) Far field, $t \ge 2n$.} Put $w := t^{-2}$, so $n^2w \le \tfrac14$, and
+$X := Q_n(w) - 1 = \sum_{j\ge1}\binom nj^2w^j$. Since $\binom nj \le n^j$, the tail after $K$ terms is at most
+$\sum_{j>K}(n^2w)^j \le \tfrac43(n^2w)^{K+1} \le \tfrac43\,4^{-K}\,n^2/t^2$ [Lean: \texttt{geom\_tail}].
+As $|\log(1+X) - \log(1+X')| \le |X - X'|$ for $X, X' \ge 0$, the partial sum $X_K$ gives
+$\widehat g := \log(1+X_K)$ with error $\le \varepsilon n^2/t^2$ for $K = O(\log(1/\varepsilon))$.
+The terms follow from $\binom n{j+1}^2 = \binom nj^2\big(\tfrac{n-j}{j+1}\big)^2$.
 
-\emph{(1) $1.2 \le t \le 2\nu$.} Here $n^2/t^2 \ge n^2/(4\nu^2) \ge 1/9$, so absolute error $\varepsilon/9$ suffices.
-With $\eta = \eta(t)$ we have $e^{-\eta} = (t-1)/(t+1)$, hence $\kappa = 2t/(t+1)^2$, which decreases in $t$, and
-$A = n\kappa \ge 4n\nu/(2\nu+1)^2 = n(n+\tfrac12)/(n+1)^2 \ge \tfrac38$.
-By Lemma~\ref{lem:trap}(i), $F(t) = n\eta + \log Q$. Apply Lemma~\ref{lem:trap}(iii) with
-$L := \log(270\sqrt n/\varepsilon)$: by (ii), $\delta := (Q_N - Q)/Q$ satisfies
-$|\delta| \le 15\sqrt n\,e^{-L} = \varepsilon/18 \le \tfrac12$, so
-$|\log Q_N - \log Q| = |\log(1+\delta)| \le 2|\delta| \le \varepsilon/9$ [Lean: \texttt{abs\_log\_one\_add\_le}].
-The cost is $J = O(L^{3/2})$ values of $f$, i.e.\ $O(L^{3/2}\log n)$ operations.
+\emph{(2) Middle, $1/(2n) \le t \le 2n$.} Here $\min(1,n^2/t^2) \ge \tfrac14$. The function $\kappa(t) = 2t/(t+1)^2$
+satisfies $\kappa(t) = \kappa(1/t)$ and decreases for $t \ge 1$, so $A = n\kappa \ge 4n^2/(2n+1)^2 \ge \tfrac49$.
+By \eqref{eq:circle}, $g(t) = 2n\log(1+1/t) + \log Q$. Apply Lemma~\ref{lem:circle}(iii) with $L = L_1$:
+by (ii), $\delta := (Q_N - Q)/Q$ satisfies $|\delta| \le 15\sqrt n\,e^{-L_1} = \varepsilon/8 \le \tfrac12$, so
+$|\log Q_N - \log Q| \le 2|\delta| \le \varepsilon/4$ [Lean: \texttt{abs\_log\_one\_add\_le}].
+Each value of $f$ costs one sine and $O(\log n)$ multiplications.
 
-\emph{(2) Far field, $t \ge 2\nu$.} Put $y := t^{-2}$. By \eqref{eq:product},
-\begin{equation}\label{eq:far}
-F(t) = \sum_{k \ge 1} c_k\,y^k, \qquad c_k = \frac{n - (-1)^k S_k}{k}, \qquad S_k := \sum_{j=1}^n a_j^k ,
-\end{equation}
-convergent for $y\max_j a_j < 1$. (So, in the notation $c_k = (n - p_k(n))/k$ of the earlier version,
-$p_k(n) = (-1)^kS_k$; e.g.\ $p_1(n) = -n^2$, and $p_k$ has degree $2k$ in $n$, not $k$.)
-By \eqref{eq:a-sums}, $|c_k| \le n + n^2(\max a)^{k-1}$ and, for $t \ge 2\nu \ge 3$,
-$\rho := y\max_j a_j < 4/\pi^2$ and $y \le 1/9$. Hence [Lean: \texttt{geom\_tail}]
-\[
-\Big|\sum_{k > K} c_k y^k\Big| \le n\,\frac{y^{K+1}}{1-y} + n^2 y\,\frac{\rho^{K}}{1-\rho}
- \le 3\,\rho^{K}\,\frac{n^2}{t^2},
-\]
-which is $\le \varepsilon\,n^2/t^2$ for $K = O(\log(1/\varepsilon))$.
-The coefficients $c_1,\dots,c_K$ are obtained without the zeros: since
-$(x-1)/2 = y/(1-y)$,
-\[
-P_n\!\Big(\frac{1+y}{1-y}\Big) = \sum_{j=0}^{n} b_j\Big(\frac{y}{1-y}\Big)^{j}, \qquad
-b_j = \binom{n}{j}\binom{n+j}{j}, \quad b_{j+1} = b_j\,\frac{(n-j)(n+j+1)}{(j+1)^2},
-\]
-so the power series of $P_n$ in $y$ modulo $y^{K+1}$ needs only $b_0,\dots,b_K$, and the logarithm of a
-power series modulo $y^{K+1}$ costs $O(K^2)$ operations.
-\end{proof}
-
-\begin{lemma}[Decay of the Mellin transform]\label{lem:mellin-decay}
-Let $1 < c < 2$. With $r := 0.09$, $B_*^2 := c + B^2 + 1/r$,
-$C_3 := 10\,A\,e^2/(2-c)$ and $c_2 := 2/(eB_*)$, for all $n \ge 1$ and all $\tau \in \mathbb{R}$
-\[
-\big|\widetilde F_\chi(c+i\tau)\big| \le C_3\,n^2\exp\!\big(-c_2\sqrt{|\tau|}\big).
-\]
-The constants do not depend on $n$ or $\tau$.
-\end{lemma}
-
-\begin{proof}
-With $t = e^u$, $H(u) := F(e^u)$ and $G(u) := e^{cu}\psi(u)H(u)$ we have
-\[
-\widetilde F_\chi(c+i\tau) = \int_{\log 1.2}^\infty G(u)\,e^{i\tau u}\,du .
-\]
-
-\emph{Complex bound for $H$.} Let $u \ge \log 1.2$ be real and $z \in \mathbb{C}$ with $|z-u| \le r$.
-Then $\operatorname{Re} z \ge \log 1.2 - r > 0.09$ and $|\operatorname{Im} z| \le r$, so $w := e^{-2z}$
-satisfies $|w| < 0.84$ and $\operatorname{Re} w > 0$. By \eqref{eq:product},
-$H(z) = \sum_j \log(1 + a_jw) - n\log(1-w)$ (principal logarithms) is holomorphic on this disc.
-For $\operatorname{Re}\zeta \ge 0$ we have $|\log(1+\zeta)| \le \log(1+|\zeta|) + |\arg(1+\zeta)| \le 2|\zeta|$,
-and for $|w| < 0.84$, $|\log(1-w)| \le |w|/(1-|w|) \le 6.25|w|$. With $\sum_j a_j = n^2$,
-\[
-|H(z)| \le (2n^2 + 6.25\,n)\,|w| \le 8.25\,n^2 e^{2r}e^{-2u} \le 10\,n^2e^{-2u}.
-\]
-Cauchy's estimate gives $|H^{(k)}(u)| \le 10\,n^2\,k!\,r^{-k}e^{-2u}$ for all $k \ge 0$, $u \ge \log 1.2$.
-
-\emph{Derivatives of $G$.} By the Leibniz rule, \eqref{eq:gevrey}, $k! \le M^k$ and $(Bj)^{2j} \le (BM)^{2j}$,
-for $M \ge 1$ and $u \ge \log 1.2$,
-\begin{align*}
-|G^{(M)}(u)| &\le 10An^2e^{(c-2)u}\!\!\sum_{i+j+k=M}\!\frac{M!}{i!\,j!\,k!}\,c^{i}(BM)^{2j}\Big(\frac Mr\Big)^{k} \\
- &= 10An^2e^{(c-2)u}\Big(c + B^2M^2 + \frac Mr\Big)^{M} \le 10An^2e^{(c-2)u}(B_*M)^{2M}.
-\end{align*}
-All derivatives of $G$ vanish for $u \le \log 1.2$ and decay like $e^{(c-2)u}$, so $M$ integrations by
-parts give, using $\int_{\log 1.2}^\infty e^{(c-2)u}du \le 1/(2-c)$,
-\[
-|\widetilde F_\chi(c+i\tau)| \le \frac{10A}{2-c}\,n^2\,\frac{(B_*M)^{2M}}{|\tau|^{M}} \qquad (M \ge 1,\ \tau \ne 0).
-\]
-\emph{Choice of $M$.} Let $M := \lfloor \sqrt{|\tau|}/(eB_*)\rfloor$. If $M \ge 1$ then $(B_*M)^2e^2 \le |\tau|$,
-hence $(B_*M)^{2M}|\tau|^{-M} \le e^{-2M} \le e^{2}\exp(-c_2\sqrt{|\tau|})$ [Lean: \texttt{gevrey\_choice}].
-If $M = 0$ then $\exp(-c_2\sqrt{|\tau|}) > e^{-2}$, and trivially
-$|\widetilde F_\chi(c+i\tau)| \le \int|G| \le 10n^2/(2-c)$. Both cases give the claim.
+\emph{(3) $0 < t < 1/(2n)$.} Since $\binom nj = \binom n{n-j}$, $Q_n(w) = w^nQ_n(1/w)$, i.e.\
+$g(t) = -2n\log t + g(1/t)$, and $1/t > 2n$ is covered by (1) with error $\le \varepsilon$.
 \end{proof}
 
 \begin{theorem}[Operation count]\label{thm:mb}
-Fix $c \in [1.05, 2)$. Then $\sum_{q\ \mathrm{prime}} F(q)$ can be computed to
-additive accuracy $\varepsilon \in (0,\tfrac12)$ using $O(\operatorname{polylog}(n/\varepsilon))$ operations
-(arithmetic operations and evaluations of $\exp$, $\log$, $\sin$, $\psi$).
-No unproved hypothesis is used; in particular the Riemann hypothesis is not used.
+Fix $c \in [1.05, 1.95]$ and put $L := \log(n/\varepsilon)$. Then $S_n$, and hence by \eqref{eq:split} the sum
+$\sum_{q}\log P_n\big((q^2+1)/(q^2-1)\big)$, can be computed to additive accuracy $\varepsilon \in (0,\tfrac12)$ with
+$O(L^2)$ nodes in $\tau$, $O(L^2)$ nodes in $u = \log t$, $O(L^4)$ multiplications for the double sum,
+$O(L^{7/2}\log n)$ operations for the values of $g$, and $O(L^3)$ values of $\zeta$.
+In particular the number of operations is $O(\operatorname{polylog}(n/\varepsilon))$.
+The Riemann hypothesis is not used.
 \end{theorem}
 
 \begin{proof}
-Write $L := \log(n/\varepsilon)$ and $\Phi(\tau) := \widetilde F_\chi(c+i\tau)P(c+i\tau)$; by \eqref{eq:mb} the
-quantity to compute is $\frac1{2\pi}\int_{\mathbb{R}}\Phi$. We use $|P(\sigma+i\tau)| \le P(\sigma)$.
+Let $\Phi(\tau) := \widetilde g(c+i\tau)P(c+i\tau)$; by \eqref{eq:mb}, $S_n = \frac1{2\pi}\int_{\mathbb R}\Phi$.
+We use $|P(\sigma+i\tau)| \le P(\sigma)$. $C$ denotes constants depending only on $c$.
 
-\emph{Step 1 (quadrature in $\tau$).} Let $d := \tfrac12\min(c-1,\,2-c)$. $\Phi$ extends holomorphically to
-$|\operatorname{Im}\tau| \le d$ (there $1 < \operatorname{Re}s < 2$), and by Lemma~\ref{lem:mellin-decay} applied
-with $c \pm d$ in place of $c$, $\int_{\mathbb{R}}|\Phi(\tau + iy)|\,d\tau \le C n^2$ for $|y| \le d$.
-The trapezoidal rule on $\mathbb{R}$ with step $\kappa$ for functions holomorphic in a strip
-(Trefethen--Weideman) has error $\le 2Cn^2/(e^{2\pi d/\kappa}-1)$; so $\kappa = c'/L$ suffices.
+\emph{Step 1 (quadrature in $\tau$).} Let $d := \tfrac12\min(c-1, 2-c)$. By \eqref{eq:mellin}, $\Phi$ extends
+holomorphically to $|\operatorname{Im}\tau| \le d$ (there $1 < \operatorname{Re}s < 2$), and by \eqref{eq:decay} with
+$c \pm d$ in place of $c$, $\int_{\mathbb R}|\Phi(\tau+iy)|d\tau \le Cn^2$ for $|y| \le d$. The trapezoidal rule on
+$\mathbb R$ with step $\kappa_\tau$ for functions holomorphic in a strip has error
+$\le 2Cn^2/(e^{2\pi d/\kappa_\tau}-1)$; so $\kappa_\tau = C^{-1}/L$ suffices.
 
-\emph{Step 2 (truncation in $\tau$).} By Lemma~\ref{lem:mellin-decay} the nodes with $|\tau| > T$ contribute
-at most $C n^2(1+\sqrt T)\,e^{-c_2\sqrt T}$ (up to the factor $\kappa$-sum versus integral), so
-$T = O(L^2)$ suffices. The number of nodes is $N_\tau = O(T/\kappa) = O(L^3)$.
+\emph{Step 2 (truncation in $\tau$).} By \eqref{eq:decay} the nodes with $|\tau| > T$ contribute at most
+$Cn^2e^{-\pi T/2}$; so $T = \tfrac4\pi L + C$ suffices and $N_\tau = O(T/\kappa_\tau) = O(L^2)$.
 
-\emph{Step 3 (quadrature in $u$, one sum for the whole half-line).} Fix a node $\tau$, $|\tau| \le T$, and
-let $g(u) := G(u)e^{i\tau u}$ (extended by $0$). $g$ is smooth with exponentially decaying derivatives,
-and $\int g(u)e^{i\xi u}du = \widetilde F_\chi(c+i(\tau+\xi))$. Poisson summation gives
+\emph{Step 3 (quadrature in $u$).} Put $G(u) := g(e^u)e^{cu}$, so
+$\widetilde g(c+i\tau) = \int_{\mathbb R}G(u)e^{i\tau u}du$. By Lemma~\ref{lem:zeros},
+$0 \le G(u) \le n^2e^{(c-2)u}$ for $u \ge 0$ and $0 \le G(u) \le n(\log 2n + 2|u|)e^{cu}$ for $u \le 0$; $G$ is smooth,
+and its Fourier transform decays exponentially by \eqref{eq:decay}. Poisson summation gives, for a step $h$,
 \[
-h\sum_{m\in\mathbb{Z}} g(mh) - \widetilde F_\chi(c+i\tau)
- = \sum_{\ell \ne 0}\widetilde F_\chi\!\Big(c+i\Big(\tau+\frac{2\pi\ell}{h}\Big)\Big).
+h\sum_{m\in\mathbb Z}G(mh)e^{i\tau mh} - \widetilde g(c+i\tau) = \sum_{\ell\ne0}\widetilde g\Big(c + i\Big(\tau+\frac{2\pi\ell}h\Big)\Big).
 \]
-If $2\pi/h \ge 2T$ then $|\tau + 2\pi\ell/h| \ge \pi|\ell|/h$, and by Lemma~\ref{lem:mellin-decay} the right side
-is at most
-\[
-2C_3n^2\sum_{\ell\ge1}e^{-c_2\sqrt{\pi\ell/h}} \le C n^2 e^{-c_2\sqrt{\pi/h}} .
-\]
-Hence $h = c''/L^2$ suffices. (The sum is \emph{not} split at $u = \log 1.9$: on a sub-interval the
-trapezoidal rule would have $O(h^2)$ endpoint errors.) Dropping the terms with $mh > U$ costs at most
-$10n^2e^{(c-2)U}(h + 1/(2-c))$, so $U = O(L)$ suffices, and $N_u = U/h = O(L^3)$.
+If $|\tau| \le T$ and $h := \pi/T$ then $|\tau + 2\pi\ell/h| \ge \pi|\ell|/h = |\ell|T$, and by \eqref{eq:decay} the
+right side is at most $2K_cn^2\sum_{\ell\ge1}e^{-\pi\ell T/2} \le Cn^2e^{-\pi T/2}$. Dropping the terms with
+$mh > U_2$ or $mh < -U_1$ changes the sum (weight $h$ included) by at most $Cn^2e^{(c-2)U_2} + Cn(\log 2n + U_1)e^{-cU_1}$, so $U_1, U_2 = O(L)$
+suffice and $N_u = O(L/h) = O(L^2)$.
 
-\emph{Step 4 (error budget).} An error $\delta$ in each value $\widetilde F_\chi(c+i\tau)$ changes the
-$\tau$-sum by at most $(2T+\kappa)P(c)\,\delta$; so Step~3 is run with target $\delta = \varepsilon/(C T)$.
-If $F_\chi$ is replaced by $\widehat F_\chi$ from Lemma~\ref{lem:piecewise} with tolerance $\varepsilon_1$, each
-$u$-sum changes by at most
-$h\sum_m e^{cmh}\varepsilon_1\min(1,n^2e^{-2mh}) \le C\varepsilon_1 n^{c} \le C\varepsilon_1n^2$;
-so $\varepsilon_1 = \varepsilon/(Cn^2T)$, and $\log(1/\varepsilon_1) = O(L)$.
+\emph{Step 4 (error budget).} An error $\delta$ in each value $\widetilde g(c+i\tau)$ changes the $\tau$-sum by at
+most $(2T+\kappa_\tau)P(c)\delta$; so Step 3 is run with target $\delta = \varepsilon/(CT)$. If $g$ is replaced by
+$\widehat g$ of Lemma~\ref{lem:eval} with tolerance $\varepsilon_1$, each $u$-sum changes by at most
+$h\sum_me^{cmh}\varepsilon_1\min(1,n^2e^{-2mh}) \le C\varepsilon_1n^{c}$; so $\varepsilon_1 = \varepsilon/(Cn^2T)$ and
+$\log(1/\varepsilon_1) = O(L)$.
 
-\emph{Step 5 (the factor $P$).} For $\sigma \ge 2$, $0 < \log\zeta(\sigma) \le \zeta(\sigma)-1 \le 3\cdot2^{-\sigma}$,
-and $|\log\zeta(ms)| \le \log\zeta(mc)$. Truncating $P(s) = \sum_m\frac{\mu(m)}m\log\zeta(ms)$ at
-$m \le M_0$ costs at most $3\cdot2^{-cM_0}$ once $cM_0 \ge 2$, and this is multiplied by
-$\int|\widetilde F_\chi| \le Cn^2$; so $M_0 = O(L)$ (not $O(\log(1/\varepsilon))$).
-Since $|\operatorname{Im}\log\zeta(ms)| \le \log\zeta(mc) \le \log\zeta(1.05) < \pi$, the principal logarithm
-of $\zeta(ms)$ is the right branch. Each $\zeta(ms)$ with $|\operatorname{Im}(ms)| \le M_0T = O(L^3)$ is computed
-to the required precision by Euler--Maclaurin summation in $O(\operatorname{polylog})$ operations (classical).
+\emph{Step 5 (the factor $P$).} For $\sigma \ge 2$, $0 < \log\zeta(\sigma) \le \zeta(\sigma)-1 \le 3\cdot2^{-\sigma}$, and
+$|\log\zeta(ms)| \le \log\zeta(mc)$. Truncating $P(s) = \sum_m\frac{\mu(m)}m\log\zeta(ms)$ at $m \le M_0$ costs at
+most $3\cdot2^{-cM_0}$ once $cM_0 \ge 2$, and this is multiplied by $\int|\widetilde g| \le Cn^2$; so $M_0 = O(L)$.
+Since $|\operatorname{Im}\log\zeta(ms)| \le \log\zeta(1.05) < \pi$, the principal logarithm of $\zeta(ms)$ is the right
+branch. Each $\zeta(ms)$, $|\operatorname{Im}(ms)| \le M_0T = O(L^2)$, is computed to the required precision by
+Euler--Maclaurin summation in $O(\operatorname{polylog})$ operations (classical).
 
-\emph{Count.} The $N_u = O(L^3)$ values $\widehat F_\chi(e^{mh})$ are computed once
-($O(\operatorname{polylog})$ each, Lemma~\ref{lem:piecewise}); then $N_\tau N_u = O(L^6)$ multiplications form the
-$u$-sums, and $N_\tau M_0 = O(L^4)$ zeta values form $P$. The total is $O(\operatorname{polylog}(n/\varepsilon))$.
+\emph{Count.} $N_u = O(L^2)$ values $\widehat g(e^{mh})$, each $O(L^{3/2}\log n)$ operations; $N_\tau N_u = O(L^4)$
+multiplications (and values of $e^{i\tau mh}$) for the $u$-sums; $N_\tau M_0 = O(L^3)$ values of $\zeta$.
 \end{proof}
 
-\subsection*{What changed from the earlier version}
+\begin{remark}[Dependence of $T$ on $n$]
+For additive accuracy $\varepsilon$ the range $T$ grows like $\tfrac2\pi\log(n^{1+c/2}/\varepsilon)$ in the proof.
+Numerically, for $c = 1.5$ the ratio $|\sum_ja_j^{s/2}|/n^{c}$ lies between $0.55$ and $1.63$ for
+$n = 10,\dots,3000$ and $\tau \in \{0,5,10,20,40\}$ (for $\tau \ge 5$ it tends to values between $0.72$ and $0.85$
+as $n$ grows), which indicates (numerically, not as a theorem) that a term $\log n$ in $T$
+cannot be avoided for additive accuracy.
+\end{remark}
+
+\subsection*{Numerical checks (not part of the proofs)}
+
+All runs use $c = 1.5$ and double precision; $P(c+i\tau)$ was tabulated once for $0 \le \tau \le 60$ with step $0.05$
+($1201 \times 31$ values of $\zeta$, 22 digits).
+
+\emph{Formula \eqref{eq:mb} against the direct prime sum} (primes below $4\cdot10^6$ plus an approximate tail):
+for $n = 19$, $39.710261511$ against $39.710261858$; for $n = 49$, $128.078516773$ against $128.078519085$.
+The differences $3.5\cdot10^{-7}$ and $2.3\cdot10^{-6}$ are about $6\%$ of the tail term, the size of the error
+expected from the tail approximation; this attribution is an estimate.
+
+\emph{The whole procedure without the zeros $a_j$} (Lemma~\ref{lem:eval}, Steps 1--3, target $\varepsilon = 10^{-9}$)
+against the closed form \eqref{eq:mellin} evaluated with the $a_j$ from Gauss--Legendre nodes:
+
+\begin{center}
+\begin{tabular}{rlrrr}
+\toprule
+$n$ & $S_n$ & difference & $N_\tau$ & $N_u$ \\
+\midrule
+$19$ & $39.7102615107$ & $<10^{-13}$ & 359 & 513 \\
+$49$ & $128.0785167732$ & $-1.1\cdot10^{-12}$ & 377 & 566 \\
+$199$ & $648.7748835136$ & $+1.1\cdot10^{-11}$ & 404 & 650 \\
+$1000$ & $3843.4070982624$ & $-3.5\cdot10^{-9}$ & 434 & 752 \\
+$3000$ & $12500.9153364972$ & $+7.7\cdot10^{-8}$ & 455 & 827 \\
+$10^4$ & $44714.86700347$ & no reference & 478 & 913 \\
+$10^5$ & $494971.4296417$ & no reference & 522 & 1089 \\
+$10^6$ & $5334401.338627$ & no reference & 566 & 1280 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent For $n \ge 10^4$ no reference with zeros was computed; the runs with targets $10^{-6}$ and $10^{-9}$ differ by
+$1.0\cdot10^{-9}$, $8.1\cdot10^{-9}$ and $7.7\cdot10^{-7}$ (relative $1.4\cdot10^{-13}$) for $n = 10^4, 10^5, 10^6$,
+which is the level of double precision. In these runs the step in $\tau$ was fixed at $0.05$.
+The circle average \eqref{eq:circle} with the rule of Lemma~\ref{lem:circle}(iii) was compared with
+$\prod_j(1+a_j/t^2)$ for $t \in [10^{-3},10^3]$ including $t = 0.95, 1, 1.05$ and $n = 19, 199, 3000$:
+the largest relative difference was $1.1\cdot10^{-9}$ for $L = 15$ and $1.4\cdot10^{-10}$ for $L = 25$ (the latter at $n = 3000$, where it has the same size for all $t$ and is probably the accuracy of the reference; for $n = 19, 199$ it was below $2\cdot10^{-13}$).
+
+\subsection*{What changed from version 1}
 \begin{enumerate}
-\item The product representation (Lemma~\ref{lem:product}) is added and replaces the heuristic
-``scale-invariant operator'' argument in the proof of the decay lemma; the Cauchy discs now have radius
-$0.09$ (a disc of radius $\pi/4$ around $u = \log 1.9$ contains the branch point $u = 0$).
-\item Far field: $p_k(n) = (-1)^k\sum_j a_j^k$ has degree $2k$ in $n$; the ratio bound $0.17$ is replaced
-by $4/\pi^2$; the coefficients are computed from $b_j = \binom nj\binom{n+j}{j}$.
-\item The middle regime of the evaluation lemma (an asymptotic expansion with an unproved uniform
-remainder bound) is replaced by Lemma~\ref{lem:trap}: Laplace's integral is a lattice-walk return
-probability, the periodic trapezoidal rule has an explicit aliasing bound (Chernoff), and only the
-$O(L^{3/2})$ nodes under the peak are evaluated. The small-$n$ regime is no longer needed, and the
-word ``unconditionally'' is replaced by an explicit list of the classical results used.
-\item The $u$-quadrature is analysed by Poisson summation on the whole half-line instead of by splitting
-at $u = \log 1.9$; the error budget (factors $T$, $n^{c}$) and the number of terms of $P$ are made explicit;
-the branch of $\log\zeta$ is fixed by $c \ge 1.05$; the decay lemma now holds for all $n \ge 1$.
+\item The cutoff $\chi$ and the Gevrey decay lemma are removed. The sum is split as \eqref{eq:split}, and the
+Mellin transform of $g$ has the closed form \eqref{eq:mellin} with decay $e^{-\pi|\tau|/2}$ (version 1:
+$e^{-c_2\sqrt{|\tau|}}$). The idea of dropping the cutoff is due to a parallel working note (S228s) of this project.
+\item The evaluation of $Q_n$ uses the circle average \eqref{eq:circle}, proved by Parseval's identity for all
+$t > 0$; Laplace's integral, the restriction $t > 1$, and Bruns' inequality are no longer needed.
+\item Counts: $N_\tau$ from $O(L^3)$ to $O(L^2)$, $N_u$ from $O(L^3)$ to $O(L^2)$, the double sum from $O(L^6)$ to
+$O(L^4)$, the values of $\zeta$ from $O(L^4)$ to $O(L^3)$.
+\item The statement of version 1 (polylogarithmic operation count) is unchanged and remains valid.
 \end{enumerate}
 
 \end{document}

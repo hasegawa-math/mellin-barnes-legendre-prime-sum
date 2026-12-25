@@ -1,5 +1,5 @@
 \documentclass[12pt]{article}
-\usepackage[paperwidth=250mm,paperheight=100mm,margin=12mm]{geometry}
+\usepackage[paperwidth=250mm,paperheight=105mm,margin=12mm]{geometry}
 \usepackage{lmodern}
 \usepackage[T1]{fontenc}
 \usepackage{amsmath,amssymb}
@@ -8,18 +8,18 @@
 \begin{document}
 \vspace*{\fill}
 \begin{center}
-\scalebox{1.75}{$\displaystyle
+\scalebox{1.55}{$\displaystyle
 \sum_{q\ \mathrm{prime}} \log P_n\!\left(\frac{q^2+1}{q^2-1}\right)
-\;=\; \frac{1}{2\pi}\int_{-\infty}^{\infty} \widetilde F_\chi(c+i\tau)\,P(c+i\tau)\,d\tau
-\qquad (1<c<2)$}
+\;=\; n\log\zeta(2) \;+\; \frac{1}{2\pi}\int_{-\infty}^{\infty}
+\frac{\pi}{s\,\sin(\pi s/2)}\Big(\sum_{j=1}^{n}a_j^{s/2}\Big)\,P(s)\,d\tau$}
 
-\vspace{7mm}
+\vspace{8mm}
 {\normalsize
-$\displaystyle \widetilde F_\chi(s)=\int_{1.2}^{\infty}\chi(t)\,\log P_n\!\Big(\frac{t^2+1}{t^2-1}\Big)\,t^{s-1}\,dt,
-\qquad
+$\displaystyle s=c+i\tau,\quad 1<c<2,\qquad
+\sum_{j=0}^{n}\binom nj^{2}w^{j}=\prod_{j=1}^{n}(1+a_jw),\qquad
 P(s)=\sum_{q\ \mathrm{prime}}q^{-s}=\sum_{m\ge1}\frac{\mu(m)}{m}\log\zeta(ms)$
 }
 \end{center}
 \vspace*{\fill}
-\hfill\textit{Tetsu Hasegawa, 2026-12-25}
+\hfill\textit{Tetsu Hasegawa, 2026-12-26 (version 2)}
 \end{document}
