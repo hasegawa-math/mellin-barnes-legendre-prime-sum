@@ -1,0 +1,25 @@
+\documentclass[12pt]{article}
+\usepackage[paperwidth=250mm,paperheight=100mm,margin=12mm]{geometry}
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\pagestyle{empty}
+\begin{document}
+\vspace*{\fill}
+\begin{center}
+\scalebox{1.75}{$\displaystyle
+\sum_{q\ \mathrm{prime}} \log P_n\!\left(\frac{q^2+1}{q^2-1}\right)
+\;=\; \frac{1}{2\pi}\int_{-\infty}^{\infty} \widetilde F_\chi(c+i\tau)\,P(c+i\tau)\,d\tau
+\qquad (1<c<2)$}
+
+\vspace{7mm}
+{\normalsize
+$\displaystyle \widetilde F_\chi(s)=\int_{1.2}^{\infty}\chi(t)\,\log P_n\!\Big(\frac{t^2+1}{t^2-1}\Big)\,t^{s-1}\,dt,
+\qquad
+P(s)=\sum_{q\ \mathrm{prime}}q^{-s}=\sum_{m\ge1}\frac{\mu(m)}{m}\log\zeta(ms)$
+}
+\end{center}
+\vspace*{\fill}
+\hfill\textit{Tetsu Hasegawa, 2026-12-25}
+\end{document}
